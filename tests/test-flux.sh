@@ -108,5 +108,25 @@ check "CRLF files lose the CR" "KnownPlayerList=(UserId=crlf)" "$(flux_ini_game_
 check "file with only managed keys gives nothing" "" "$(printf '[/Script/Dominion.DedicatedServerSettings]\nOwnerId=1\n' >"${tmp}/m.ini"; flux_ini_game_lines "${tmp}/m.ini")"
 
 check "header with trailing space still matches" "KnownPlayerList=(UserId=sp)" "$(printf '[/Script/Dominion.DedicatedServerSettings] \nKnownPlayerList=(UserId=sp)\n' >"${tmp}/sp.ini"; flux_ini_game_lines "${tmp}/sp.ini")"
+# Colour patch, on a synthetic file: the signature, 0x3c filler bytes, then the jump target.
+sig_old=31f6660f1f440000837c3020ff740b4883c6284839f275f0eb2d
+sig_new=31f631ff0f1f4000837c3020ff740b4883c6284839f275f0eb3c
+filler="$(printf '90%.0s' $(seq 1 60))"
+target=4863cf488d0c89488d04c8488903ebe8
+hexfile() { printf '%s' "$2" | xxd -r -p >"$1"; }
+hexof() { xxd -p "$1" | tr -d '\n'; }
+hexfile "${tmp}/bin" "aabb${sig_old}${filler}${target}ccdd"
+check "colour patch applies" 0 "$(perl scripts/flux-colour-patch.pl "${tmp}/bin" | grep -q 'applied at offset 0x2'; echo $?)"
+check "colour patch writes only the new bytes" "aabb${sig_new}${filler}${target}ccdd" "$(hexof "${tmp}/bin")"
+check "colour patch twice is a no-op" "colour patch: already applied" "$(perl scripts/flux-colour-patch.pl "${tmp}/bin")"
+hexfile "${tmp}/moved" "aabb${sig_old}${filler}9090"
+check "colour patch refuses a different jump target" "aabb${sig_old}${filler}9090" "$(perl scripts/flux-colour-patch.pl "${tmp}/moved" >/dev/null; hexof "${tmp}/moved")"
+hexfile "${tmp}/two" "${sig_old}${filler}${target}${sig_old}${filler}${target}"
+check "colour patch refuses two matches" "${sig_old}${filler}${target}${sig_old}${filler}${target}" "$(perl scripts/flux-colour-patch.pl "${tmp}/two" >/dev/null; hexof "${tmp}/two")"
+hexfile "${tmp}/none" "aabbccdd"
+check "colour patch leaves an unknown build alone" "colour patch: signature not found (game build changed?), left untouched" "$(perl scripts/flux-colour-patch.pl "${tmp}/none")"
+check "colour patch never fails the start (missing file)" 0 "$(status perl scripts/flux-colour-patch.pl "${tmp}/missing")"
+check "colour patch never fails the start (no argument)" 0 "$(status perl scripts/flux-colour-patch.pl)"
+
 printf '%s passed, %s failed\n' "${pass}" "${fail}"
 [ "${fail}" -eq 0 ]

@@ -124,6 +124,8 @@ run_generation() {
 
   chmod +x "${FLUX_SERVER_FILES}/RSDragonwilds/Binaries/Linux/RSDragonwildsServer-Linux-Shipping" 2>/dev/null || true
   chmod +x "${FLUX_SERVER_FILES}/RSDragonwilds/Plugins/Developer/Sentry/Binaries/Linux/crashpad_handler" 2>/dev/null || true
+  # After the update: a revalidated binary comes back unpatched, so patch on every launch.
+  flux_log "$(perl /home/steam/flux/flux-colour-patch.pl "${FLUX_SERVER_FILES}/RSDragonwilds/Binaries/Linux/RSDragonwildsServer-Linux-Shipping" 2>&1)"
 
   if [ -z "${OWNER_ID}" ]; then
     flux_log "OWNER_ID is not set. The server cannot start without your RuneScape: DragonWilds Player ID."
