@@ -128,5 +128,11 @@ check "colour patch leaves an unknown build alone" "colour patch: signature not 
 check "colour patch never fails the start (missing file)" 0 "$(status perl scripts/flux-colour-patch.pl "${tmp}/missing")"
 check "colour patch never fails the start (no argument)" 0 "$(status perl scripts/flux-colour-patch.pl)"
 
+check "owner id: 32 characters is fine" 0 "$(status flux_owner_id_length_ok "$(printf 'a%.0s' $(seq 1 32))")"
+check "owner id: 33 characters is refused" 1 "$(status flux_owner_id_length_ok "$(printf 'a%.0s' $(seq 1 33))")"
+check "owner id: a short one is not refused" 0 "$(status flux_owner_id_length_ok "0002be")"
+check "owner id: surrounding whitespace does not count" 0 "$(status flux_owner_id_length_ok "  $(printf 'a%.0s' $(seq 1 32))  ")"
+check "owner id: empty is not this function's call" 0 "$(status flux_owner_id_length_ok "")"
+
 printf '%s passed, %s failed\n' "${pass}" "${fail}"
 [ "${fail}" -eq 0 ]

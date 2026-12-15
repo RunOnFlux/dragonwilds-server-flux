@@ -131,6 +131,10 @@ run_generation() {
     flux_log "OWNER_ID is not set. The server cannot start without your RuneScape: DragonWilds Player ID."
     exit 1
   fi
+  if ! flux_owner_id_length_ok "${OWNER_ID}"; then
+    flux_log "OWNER_ID is longer than ${FLUX_OWNER_ID_MAX} characters. A RuneScape: DragonWilds Player ID is never that long, and the game cannot register a server with it. Copy the Player ID again from the bottom of the in-game Settings menu."
+    exit 1
+  fi
   write_config
 
   su -m steam -c "cd /home/steam/server && ./start.sh" &
