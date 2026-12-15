@@ -45,6 +45,14 @@ rm -rf "${work}/v"; cp -r "${DW_VOLUME}" "${work}/v"
 docker run -d --name dwt-case -e PUID="$(id -u)" -e PGID="$(id -g)" -e UPDATE_ON_START=false -v "${work}/v:/home/steam/server-files" "${IMG}" >/dev/null
 waitlog "OWNER_ID is not set" 30 && ok "missing OWNER_ID is explained" || bad "missing OWNER_ID"
 
+# 4b. An OWNER_ID longer than 32 characters is refused with a message (the game cannot register it),
+# while one of exactly 32 still registers the world.
+run -e OWNER_ID="$(printf 'a%.0s' $(seq 1 33))" -e SERVER_NAME=s -e DEFAULT_WORLD_NAME=W
+waitlog "OWNER_ID is longer than 32" 60 && ok "33-character OWNER_ID is explained" || bad "33-character OWNER_ID"
+[ "$(docker inspect dwt-case --format '{{.State.Running}}')" = false ] && ok "33-character OWNER_ID does not start the game" || bad "33-character OWNER_ID kept running"
+run -e OWNER_ID="$(printf 'a%.0s' $(seq 1 32))" -e SERVER_NAME=s -e DEFAULT_WORLD_NAME=W
+waitlog "START SESSION - Success" 120 && ok "32-character OWNER_ID still registers" || bad "32-character OWNER_ID did not register"
+
 # 5. Bans and admin rights the game keeps in the ini survive the rewrite at every start, through
 # the game's own shutdown and two more restarts. Managed keys still follow the environment.
 INI="${work}/v/RSDragonwilds/Saved/Config/LinuxServer/DedicatedServer.ini"

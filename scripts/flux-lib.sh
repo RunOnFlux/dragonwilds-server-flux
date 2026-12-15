@@ -106,6 +106,19 @@ flux_restart_budget_ok() {
   [ "$n" -lt "$max" ]
 }
 
+# The game cannot register a server whose OwnerId is longer than 32 characters: EOS creates the
+# session, the game fails to read it back ("Session setting [OwnerId] is too long"), the world never
+# registers and the watchdog restarts it forever. Only that upper bound is proven, so nothing else is
+# refused. Surrounding whitespace is ignored. Pure.
+# $1 = OWNER_ID. Succeeds when it is not too long.
+FLUX_OWNER_ID_MAX=32
+flux_owner_id_length_ok() {
+  local id="$1"
+  id="${id#"${id%%[![:space:]]*}"}"
+  id="${id%"${id##*[![:space:]]}"}"
+  [ "${#id}" -le "${FLUX_OWNER_ID_MAX}" ]
+}
+
 # The keys the image writes itself from its environment. Everything else in the settings section
 # belongs to the game or to the owner: KnownPlayerList (who is admin, who is banned), the crash-dump
 # flag, and any line added by hand through the file manager.
