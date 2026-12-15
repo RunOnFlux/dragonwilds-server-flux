@@ -133,6 +133,8 @@ check "owner id: 33 characters is refused" 1 "$(status flux_owner_id_length_ok "
 check "owner id: a short one is not refused" 0 "$(status flux_owner_id_length_ok "0002be")"
 check "owner id: surrounding whitespace does not count" 0 "$(status flux_owner_id_length_ok "  $(printf 'a%.0s' $(seq 1 32))  ")"
 check "owner id: empty is not this function's call" 0 "$(status flux_owner_id_length_ok "")"
+check "owner id: 32 multibyte characters count as 32" 0 "$(status env -i bash -c 'source scripts/flux-lib.sh; flux_owner_id_length_ok "$(printf "\xc3\xa9%.0s" $(seq 1 32))"')"
+check "owner id: 33 multibyte characters are refused" 1 "$(status env -i bash -c 'source scripts/flux-lib.sh; flux_owner_id_length_ok "$(printf "\xc3\xa9%.0s" $(seq 1 33))"')"
 
 printf '%s passed, %s failed\n' "${pass}" "${fail}"
 [ "${fail}" -eq 0 ]

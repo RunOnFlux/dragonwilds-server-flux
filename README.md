@@ -79,6 +79,7 @@ Taken on a live server, 2026-11-08, build manifest 1991230221118269239.
 - 1.0.2: bans and admin rights survive a restart. The ini is still rebuilt from the environment at every start, but the lines the game keeps in its settings section (`KnownPlayerList`, which holds who is admin and who is banned, plus anything added by hand) are read first and written back. Upstream drops them.
 - 1.0.3: a 9th player no longer crashes the server. The game gives each player a colour from a fixed pool of 8; when none is free, its lookup returns nothing and `ADominionPlayerState::SetPlayerColor` crashes the whole server (SIGSEGV, measured on build hotfix-CL-261625 with `MAX_PLAYERS=12`). `scripts/flux-colour-patch.pl` changes 6 bytes of the server binary at every launch, after the update, so the lookup returns the first colour instead: the extra player shares a colour. It looks for the exact bytes and leaves the file alone when a game update moved them (the server then runs as before, unpatched).
 - 1.0.4: an `OWNER_ID` longer than 32 characters is refused at start with a clear message, instead of the game failing to register and the watchdog restarting it every 10 minutes. Only the upper bound is checked.
+- 1.0.5: the `OWNER_ID` length check counts characters instead of bytes, so a non-ASCII value is judged the same way the hub judges it.
 - 1.0.0: first version.
 
 ## Tests
