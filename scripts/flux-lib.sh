@@ -113,6 +113,8 @@ flux_restart_budget_ok() {
 # $1 = OWNER_ID. Succeeds when it is not too long.
 FLUX_OWNER_ID_MAX=32
 flux_owner_id_length_ok() {
+  # Count characters, not bytes: the container has no locale, so ${#id} would count bytes.
+  local LC_ALL=C.UTF-8
   local id="$1"
   id="${id#"${id%%[![:space:]]*}"}"
   id="${id%"${id##*[![:space:]]}"}"
